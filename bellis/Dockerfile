@@ -19,14 +19,16 @@ RUN wget -O - https://apt.llvm.org/llvm-snapshot.gpg.key | apt-key add - \
     && apt-get install -y llvm-${LLVM_VERSION} clang-${LLVM_VERSION} lld-${LLVM_VERSION} libomp-${LLVM_VERSION}-dev clang-format-${LLVM_VERSION}
 
 ### PAPI ###
-RUN wget https://github.com/icl-utk-edu/papi/releases/download/papi-7-2-0-t/papi-7.2.0.tar.gz \
-    && tar -xzf papi-7.2.0.tar.gz \
+RUN mkdir -p /tmp/papi-build \
+    && cd /tmp/papi-build \
+    && wget https://github.com/icl-utk-edu/papi/releases/download/papi-7-2-0-t/papi-7.2.0.tar.gz \
+    && tar --no-same-owner -xzf papi-7.2.0.tar.gz \
     && cd papi-7.2.0/src \
     && ./configure --with-tests=no \
     && make -j$(nproc) \
     && make install \
-    && cd .. \
-    && rm -rf papi-7.2.0 papi-7.2.0.tar.gz
+    && ldconfig \
+    && rm -rf /tmp/papi-build
 
 # Libtorch from pytorch install
 RUN apt-get install -y python3-venv \
