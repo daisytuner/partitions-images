@@ -23,14 +23,16 @@ ENV PATH=/usr/local/cuda/bin${PATH:+:${PATH}}
 ENV LD_LIBRARY_PATH=/usr/local/cuda/lib64${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}
 
 ### PAPI ###
-RUN wget https://github.com/icl-utk-edu/papi/releases/download/papi-7-2-0-t/papi-7.2.0.tar.gz \
+RUN mkdir -p /tmp/papi-build \
+    && cd /tmp/papi-build \
+    && wget https://github.com/icl-utk-edu/papi/releases/download/papi-7-2-0-t/papi-7.2.0.tar.gz \
     && tar -xzf papi-7.2.0.tar.gz \
     && cd papi-7.2.0/src \
     && ./configure --with-components="cuda nvml" --with-tests=no \
     && make -j$(nproc) \
     && make install \
-    && cd .. \
-    && rm -rf papi-7.2.0 papi-7.2.0.tar.gz
+    && ldconfig \
+    && rm -rf /tmp/papi-build
 ENV __DAISY_PAPI_VERSION=0x07020000
 
 # Libtorch from pytorch install

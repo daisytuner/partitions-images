@@ -113,7 +113,7 @@ jobs:
           platforms: linux/amd64
           push: true
           build-args: |
-            TT_METAL_VERSION=${{ env.TT_METAL_VERSION }}
+            PAYLOAD_IMAGE=daisytuner/docc-run-env-llvm21-ubuntu-24.04-tenstorrent:payload-${{ env.TT_METAL_VERSION }}-amd64
             BASE_IMAGE=daisytuner/x64-base-llvm21
             BASE_TAG=latest
           tags: |

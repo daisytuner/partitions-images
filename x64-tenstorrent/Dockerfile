@@ -1,24 +1,39 @@
+# Adds the Tenstorrent TT-Metalium runtime to the x64 partition base image by
+# copying a prebuilt install from PAYLOAD_IMAGE onto BASE_IMAGE.
+#
+# TT-Metalium can no longer be built from source at the pinned version (its
+# install_dependencies.sh pulls an sfpi release Tenstorrent has since deleted).
+# PAYLOAD_IMAGE is the frozen payload also used by docker-images'
+# docc-run-env-amd64+tenstorrent; never delete or overwrite its payload- tag.
+#
+# Paths must stay unchanged: libtt_metal.so has a RUNPATH pointing at
+# /opt/openmpi-v5.0.7-ulfm/lib and /tenstorrent/tt-metalium/build_Release/lib.
+
 ARG BASE_IMAGE=daisytuner/x64-base-llvm21
 ARG BASE_TAG=latest
-FROM ${BASE_IMAGE}:${BASE_TAG} AS build
+ARG PAYLOAD_IMAGE=daisytuner/docc-run-env-llvm21-ubuntu-24.04-tenstorrent:payload-0.63.0-amd64
+
+FROM ${PAYLOAD_IMAGE} AS tt_payload
+
+FROM ${BASE_IMAGE}:${BASE_TAG}
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Install boost
-RUN apt-get install -y libboost-all-dev
+# Runtime dependencies of the TT-Metalium libraries and the openmpi-ulfm build
+# they link against, plus boost headers needed when compiling against them.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libatomic1 \
+    libboost-dev \
+    libcap2 \
+    libevent-core-2.1-7t64 \
+    libevent-pthreads-2.1-7t64 \
+    libhwloc15 \
+    libnuma1 \
+    libudev1 \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install TT_Metal
-ARG TT_METAL_VERSION
-RUN mkdir -p /tenstorrent && cd /tenstorrent && \
-    wget https://github.com/tenstorrent/tt-metal/releases/download/v${TT_METAL_VERSION}/tt-metalium.tar.gz && \
-    tar -xzf tt-metalium.tar.gz && \
-    rm tt-metalium.tar.gz && \
-    cd tt-metalium && \
-    ./install_dependencies.sh --docker && \
-    cmake -B build_Release -G Ninja -DVERSION_NUMERIC=${TT_METAL_VERSION} -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=build_Release -DCMAKE_EXPORT_COMPILE_COMMANDS=OFF -DTT_UNITY_BUILDS=ON -DTT_ENABLE_LIGHT_METAL_TRACE=ON -DTT_ENABLE_LIGHT_METAL_TRACE=ON -DWITH_PYTHON_BINDINGS=ON -DPython3_EXECUTABLE=/usr/bin/python3 -DPython3_INCLUDE_DIR=/usr/include/python3.12 -DPython3_LIBRARY=/usr/lib/x86_64-linux-gnu/libpython3.12.so -DENABLE_DISTRIBUTED=ON -DENABLE_FAKE_KERNELS_TARGET=OFF -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-linux-clang-17-libstdcpp-toolchain.cmake && \
-    cmake --build build_Release --target install && \
-    ln -nsf build_Release build
+COPY --from=tt_payload /opt/tenstorrent /opt/tenstorrent
+COPY --from=tt_payload /opt/openmpi-v5.0.7-ulfm /opt/openmpi-v5.0.7-ulfm
+COPY --from=tt_payload /tenstorrent /tenstorrent
 
 ENV TT_METAL_HOME=/tenstorrent/tt-metalium
-
-

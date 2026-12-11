@@ -37,14 +37,16 @@ RUN wget https://repo.radeon.com/amdgpu-install/7.2.3/ubuntu/noble/amdgpu-instal
     && apt install -y rocm
 
 ### PAPI ###
-RUN wget https://github.com/icl-utk-edu/papi/releases/download/papi-7-2-0-t/papi-7.2.0.tar.gz \
+RUN mkdir -p /tmp/papi-build \
+    && cd /tmp/papi-build \
+    && wget https://github.com/icl-utk-edu/papi/releases/download/papi-7-2-0-t/papi-7.2.0.tar.gz \
     && tar -xzf papi-7.2.0.tar.gz \
     && cd papi-7.2.0/src \
     && ./configure --with-components="cuda nvml rocm" --with-tests=no \
     && make -j$(nproc) \
     && make install \
-    && cd .. \
-    && rm -rf papi-7.2.0 papi-7.2.0.tar.gz
+    && ldconfig \
+    && rm -rf /tmp/papi-build
 
 # Libtorch from pytorch install
 RUN apt-get install -y python3-venv \
